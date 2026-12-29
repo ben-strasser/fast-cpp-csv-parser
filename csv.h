@@ -996,20 +996,22 @@ template <class T> void parse_float(const char *col, T &x) {
 
     if (e != 0) {
       T base;
+      // unsigned, as -e overflows if e is the smallest int
+      unsigned int n = static_cast<unsigned int>(e);
       if (e < 0) {
         base = T(0.1);
-        e = -e;
+        n = 0 - n;
       } else {
         base = T(10);
       }
 
-      while (e != 1) {
-        if ((e & 1) == 0) {
+      while (n != 1) {
+        if ((n & 1) == 0) {
           base = base * base;
-          e >>= 1;
+          n >>= 1;
         } else {
           x *= base;
-          --e;
+          --n;
         }
       }
       x *= base;
