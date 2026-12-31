@@ -994,11 +994,38 @@ template <class T> void parse_float(const char *col, T &x) {
 
     parse_signed_integer<set_to_max_on_overflow>(col, e);
 
+    // 0 stays 0 regardless of the exponent
+    if (x == 0) {
+      if (is_neg) {
+        x = -x;
+      }
+      return;
+    }
+
+    // Huge or tiny exponents yield +/-inf or +/-0 regardless of a non-zero
+    // mantissa. A 10000 limit is large enough for even exotic floats such as
+    // 80 or 128 bit. It also accounts for tiny mantissas that compete with
+    // the exponent such as "0.0001e10001"
+    if (e > 10000) {
+      x = std::numeric_limits<T>::infinity();
+      if (is_neg) {
+        x = -x;
+      }
+      return;
+    }
+    if (e < -10000) {
+      x = 0;
+      if (is_neg) {
+        x = -x; // -0 is a distinct value for floats
+      }
+      return;
+    }
+
     if (e != 0) {
       T base;
       if (e < 0) {
         base = T(0.1);
-        e = -e;
+        e = -e; // e!=INT_MIN because of e<-10000 check
       } else {
         base = T(10);
       }
